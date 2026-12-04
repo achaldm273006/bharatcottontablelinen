@@ -23,6 +23,7 @@ p{margin:0 0 10px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,48px);align-items:center}
 .hero p{font-size:17px;max-width:36em}
 .small{font-size:13.5px;color:var(--mut)}
+.eq{color:var(--mut);font-weight:400;font-size:12.5px;margin-left:4px}
 .top .small{color:inherit;opacity:.8}
 .label{background:var(--card);color:var(--ink);border:3px solid var(--hot);border-radius:14px;padding:18px 20px;box-shadow:8px 8px 0 color-mix(in srgb,#000 30%,transparent)}
 .label .hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:2px dashed var(--line);padding-bottom:10px;margin-bottom:10px}
@@ -224,9 +225,9 @@ body{background-image:repeating-linear-gradient(0deg,color-mix(in srgb,var(--ink
   <div class="cols">
    <div class="box">
     <h3>Cost per kg and fixed cost (assumptions)</h3>
-    <div class="rw"><label for="vc">Cost per kg (₹)</label><input type="range" id="vc" min="600" max="900" step="1"><input type="number" id="vcn" min="600" max="900" step="1" aria-label="Cost per kg"></div>
+    <div class="rw"><label for="vc">Cost per kg (₹) <span class="eq" id="vcEq"></span></label><input type="range" id="vc" min="600" max="900" step="1"><input type="number" id="vcn" min="600" max="900" step="1" aria-label="Cost per kg"></div>
     <div class="rw"><label for="fx">₹ per $</label><input type="range" id="fx" min="80" max="95" step="0.5"><input type="number" id="fxn" min="80" max="95" step="0.5" aria-label="Exchange rate"></div>
-    <div class="rw"><label for="fixed">Fixed costs a year (₹ lakh)</label><input type="range" id="fixed" min="100" max="400" step="5"><input type="number" id="fixedn" min="100" max="400" step="5" aria-label="Fixed costs"></div>
+    <div class="rw"><label for="fixed">Fixed costs a year (₹ lakh) <span class="eq" id="fixedEq"></span></label><input type="range" id="fixed" min="100" max="400" step="5"><input type="number" id="fixedn" min="100" max="400" step="5" aria-label="Fixed costs"></div>
    </div>
    <div class="box leaf">
     <h3>Margin and break-even</h3>
@@ -242,14 +243,14 @@ body{background-image:repeating-linear-gradient(0deg,color-mix(in srgb,var(--ink
      <div class="rw"><label for="pcut">Price pressure from buyers (%)</label><input type="range" id="pcut" min="0" max="15" step="1"><input type="number" id="pcutn" min="0" max="15" step="1" aria-label="Price pressure"></div>
     </div>
     <div>
-     <div class="rw"><label for="fr">Extra freight and insurance (₹/kg)</label><input type="range" id="fr" min="0" max="100" step="5"><input type="number" id="frn" min="0" max="100" step="5" aria-label="Extra freight"></div>
-     <div class="rw"><label for="xfix">Extra fixed cost: re-testing (₹ lakh)</label><input type="range" id="xfix" min="0" max="50" step="1"><input type="number" id="xfixn" min="0" max="50" step="1" aria-label="Extra fixed cost"></div>
+     <div class="rw"><label for="fr">Extra freight and insurance (₹/kg) <span class="eq" id="frEq"></span></label><input type="range" id="fr" min="0" max="100" step="5"><input type="number" id="frn" min="0" max="100" step="5" aria-label="Extra freight"></div>
+     <div class="rw"><label for="xfix">Extra fixed cost: re-testing (₹ lakh) <span class="eq" id="xfixEq"></span></label><input type="range" id="xfix" min="0" max="50" step="1"><input type="number" id="xfixn" min="0" max="50" step="1" aria-label="Extra fixed cost"></div>
     </div>
    </div>
    <div id="shockRes" class="box" style="margin-top:12px"></div>
    <p class="small">Extra freight also lowers the route score of markets reached through Suez, so it can change the ranking in Step 3.</p>
   </div>
-  <div class="box scroll" style="margin-top:20px"><h3>Stress test</h3><table id="stress"></table><p class="small">Presets: freight shock (90% of volume, +₹20/kg), lot rejection (95% of volume, 2% price cut, ₹8 lakh re-testing), buyer squeeze (95% of volume, 3% price cut), worst case (92% of volume, 3% price cut, +₹15/kg, ₹5 lakh re-testing). Each is a realistic one-season shock, so the worst case still earns a small profit. The highlighted row uses all your current sliders, including the shock sliders.</p></div>
+  <div class="box scroll" style="margin-top:20px"><h3>Stress test</h3><table id="stress"></table><p class="small">Presets: freight shock (90% of volume, +$0.23/kg, ₹20), lot rejection (95% of volume, 2% price cut, $0.09 m, ₹8 lakh, re-testing), buyer squeeze (95% of volume, 3% price cut), worst case (92% of volume, 3% price cut, +$0.17/kg (₹15), $0.06 m (₹5 lakh) re-testing). Each is a realistic one-season shock, so the worst case still earns a small profit. The highlighted row uses all your current sliders, including the shock sliders.</p></div>
  </section>
 
  <section class="panel" id="p-access">
@@ -315,7 +316,9 @@ const save=()=>{try{localStorage.setItem("linen2",JSON.stringify(S))}catch(e){}}
 const $=id=>document.getElementById(id);
 const nf=n=>Math.round(n).toLocaleString("en-IN");
 const sg=v=>v<0?"−":"";
-const cr=r=>"₹"+sg(r)+(Math.abs(r)/1e7).toFixed(2)+" cr";
+const usdm=r=>sg(r)+"$"+(Math.abs(r)/S.fx/1e6).toFixed(2)+" m";
+const money=r=>usdm(r)+" ("+lakh(r)+")";
+const kg=x=>"$"+(x/S.fx).toFixed(2)+" ("+"₹"+nf(x)+")";
 const lakh=r=>sg(r)+"₹"+(Math.abs(r)/1e5).toFixed(1)+" lakh";
 const TODO=t=>`<span class="todo">${t}</span>`;
 const CRIT=["Size","Growth","Price level","India's edge","Tariff and rules","Route risk"];
@@ -373,7 +376,8 @@ $("uvWtxt").innerHTML=`India's unit value <b>$${WORLD.uvIndia.toFixed(2)}/kg</b>
  $("rob").innerHTML=`<tr><th>Weights</th><th>Winner</th><th>Score</th><th>Runner-up</th><th>Score</th></tr>`+Object.keys(PRE).map(p=>{const r=rank(S,PRE[p]);return`<tr><td>${p}</td><td>${r[0].k}</td><td>${r[0].s.toFixed(2)}</td><td>${r[1].k}</td><td>${r[1].s.toFixed(2)}</td></tr>`}).join("")+`<tr class="cur"><td>Your weights</td><td>${rk[0].k}</td><td>${rk[0].s.toFixed(2)}</td><td>${rk[1].k}</td><td>${rk[1].s.toFixed(2)}</td></tr>`;
  // step 4
  $("volSum").textContent=`${S.tpw} t × ${S.wks} weeks = ${nf(E.plan)} t`+(S.real!==100?` × ${S.real}% sold`:"")+` × $${S.usd.toFixed(2)}/kg`+(S.pcut?` less ${S.pcut}% price pressure`:"")+` =`;
- $("rev").textContent="$"+(E.usdRev/1e6).toFixed(2)+" m";
+ $("vcEq").textContent="= $"+(S.vc/S.fx).toFixed(2);$("fixedEq").textContent="= $"+(S.fixed*1e5/S.fx/1e6).toFixed(2)+" m";$("frEq").textContent="= $"+((S.fr||0)/S.fx).toFixed(2)+"/kg";$("xfixEq").textContent="= $"+((S.xfix||0)*1e5/S.fx/1e6).toFixed(2)+" m";
+ $("rev").textContent="$"+(E.usdRev/1e6).toFixed(2)+" m ("+lakh(E.rev)+")";
  $("capTxt").textContent=E.util>100?`Needs ${S.tpw} t a week but capacity is ${S.cap} t: over capacity.`:`${Math.round(E.util)}% of the ${S.cap} t a week capacity.`;
  $("tdTxt").innerHTML=`${m.n} imports <b>${nf(m.impT)} t</b> (<b>$${m.imp.toFixed(1)} m</b>) of HS 630251. India already sends <b>${nf(m.indT)} t</b> there (${m.sh.toFixed(1)}% of the value).`;
  const sh=E.sold/m.impT*100;$("share").textContent=sh.toFixed(1)+"%";
@@ -381,18 +385,18 @@ $("uvWtxt").innerHTML=`India's unit value <b>$${WORLD.uvIndia.toFixed(2)}/kg</b>
  $("shareBar").style.width=Math.min(100,sh/5*100)+"%";
  $("vsInd").textContent=(E.sold/m.indT*100).toFixed(0)+"% of India's current exports there";
  // step 5
- $("mPrice").textContent="₹"+nf(E.priceR);$("mCost").textContent="₹"+nf(E.cost);
- $("margin").textContent=sg(E.m)+"₹"+nf(Math.abs(E.m))+" per kg";$("margin").style.color=E.m>0?"":"var(--red)";
+ $("mPrice").textContent=kg(E.priceR)+" /kg";$("mCost").textContent=kg(E.cost)+" /kg";
+ $("margin").textContent=sg(E.m)+"$"+(Math.abs(E.m)/S.fx).toFixed(2)+" (₹"+nf(Math.abs(E.m))+") per kg";$("margin").style.color=E.m>0?"":"var(--red)";
  $("be").textContent=isFinite(E.be)?E.be.toFixed(1)+" t":"never (margin ≤ 0)";
  $("bePct").textContent=isFinite(E.be)&&E.sold>0?Math.round(E.be/E.sold*100)+"%":"–";
  const sc=SC.map(([n,v])=>({n,e:econ(S,lead,{real:v[0],pcut:v[1],fr:v[2],xfix:v[3]})}));
  const cur=econ(S,lead);
- const row=(n,e,c)=>`<tr class="${c||""}"><td>${n}</td><td>${e.sold.toFixed(1)}</td><td>${cr(e.rev)}</td><td>₹${nf(e.m)}</td><td class="${e.profit<0?"neg":""}">${lakh(e.profit)}</td></tr>`;
+ const row=(n,e,c)=>`<tr class="${c||""}"><td>${n}</td><td>${e.sold.toFixed(1)}</td><td>${usdm(e.rev)} (${lakh(e.rev)})</td><td>${kg(e.m)}</td><td class="${e.profit<0?"neg":""}">${money(e.profit)}</td></tr>`;
  $("stress").innerHTML=`<tr><th>Scenario</th><th>Tonnes sold</th><th>Revenue</th><th>Margin/kg</th><th>Profit</th></tr>`+sc.map(x=>row(x.n,x.e)).join("")+row("Your current settings",cur,"cur");
  const worst=Math.min(...sc.map(x=>x.e.profit),cur.profit);
  const d=cur.profit-sc[0].e.profit,off=S.real===100&&S.pcut===0&&S.fr===0&&S.xfix===0;
  $("shockRes").className="box "+(cur.profit<0?"red":"leaf");
- $("shockRes").innerHTML=`<h3>Result with your shocks</h3>`+(off?`<p class="small">All shocks are at zero, so this equals the normal plan. Move a slider to see the effect.</p>`:"")+`<dl class="kvl"><dt>Tonnes sold</dt><dd>${cur.sold.toFixed(1)} t (plan ${E.plan} t)</dd><dt>Revenue</dt><dd>${cr(cur.rev)}</dd><dt>Margin per kg</dt><dd>₹${nf(cur.m)}</dd><dt>Break-even</dt><dd>${isFinite(cur.be)?cur.be.toFixed(1)+" t":"never"}</dd><dt>Profit</dt><dd class="${cur.profit<0?"neg":""}">${lakh(cur.profit)}</dd><dt>Change from normal plan</dt><dd class="${d<0?"neg":""}">${d>=0?"+":""}${lakh(d)}</dd></dl>`;
+ $("shockRes").innerHTML=`<h3>Result with your shocks</h3>`+(off?`<p class="small">All shocks are at zero, so this equals the normal plan. Move a slider to see the effect.</p>`:"")+`<dl class="kvl"><dt>Tonnes sold</dt><dd>${cur.sold.toFixed(1)} t (plan ${E.plan} t)</dd><dt>Revenue</dt><dd>${money(cur.rev)}</dd><dt>Margin per kg</dt><dd>${kg(cur.m)}</dd><dt>Break-even</dt><dd>${isFinite(cur.be)?cur.be.toFixed(1)+" t":"never"}</dd><dt>Profit</dt><dd class="${cur.profit<0?"neg":""}">${money(cur.profit)}</dd><dt>Change from normal plan</dt><dd class="${d<0?"neg":""}">${d>=0?"+":""}${money(d)}</dd></dl>`;
  // step 6
  const key=S.acc&&MK[S.acc]?S.acc:lead.k;S.acc=key;const am=MK[key],ar=rk.find(r=>r.k===key);
  [...$("mkBtns").children].forEach(x=>x.classList.toggle("on",x.dataset.m===key));
@@ -400,13 +404,13 @@ $("uvWtxt").innerHTML=`India's unit value <b>$${WORLD.uvIndia.toFixed(2)}/kg</b>
  $("accBox").innerHTML=`<h3>${am.n}</h3><dl class="kvl"><dt>MFN tariff</dt><dd>${am.mfn}</dd><dt>India pays (after your tariff test)</dt><dd>${ar.tar.toFixed(1)}%</dd><dt>Gap to best rival</dt><dd>${ar.gap.toFixed(1)} pts</dd><dt>Non-tariff measures</dt><dd>${am.ntm}</dd><dt>Top 3 that matter</dt><dd style="text-align:right;max-width:20em">${am.ntmTop}</dd><dt>Trade remedies</dt><dd style="text-align:right;max-width:20em">${am.remedies}</dd><dt>Logistics route</dt><dd>${am.suez?"Sea freight via Suez (shock-exposed)":"Sea freight, not via Suez"}</dd></dl><div class="scroll" style="margin-top:10px"><table><tr><th>Exporter</th><th>Tariff paid</th><th>Basis</th></tr>${tfr}</table></div><p class="box ${ar.gap>5||am.ntm>10?"red":"sun"}" style="margin:10px 0 0">${ar.gap>5?"Rivals pay "+ar.gap.toFixed(1)+" pts less tariff: expect price pressure. ":""}${am.ntm>10?"Many non-tariff measures: compliance work is heavy. ":""}${key==="USA"?"Section 301 duty applies: test it with the extra US duty slider. ":""}${am.suez?"Route risk: freight and insurance spike if Suez is disrupted.":"Route is outside the Suez risk."}</p>`;
  $("absNote").textContent=lead.gap>0?`In ${m.n}, India pays ${lead.gap.toFixed(1)} points more tariff than the best rival. Giving back ${S.absorb}% of that gap cuts the price by ${(S.absorb/100*lead.gap).toFixed(1)}%.`:`No effect now: in ${m.n} India pays no more tariff than the best rival. Raise the extra US duty or choose weights that favour another market to see it work.`;
  $("readyTxt").textContent=ready+"%";$("readyBar").style.width=ready+"%";
- const alt=rk[1];$("planB").innerHTML=`<h3>Alternative plan</h3><p>If ${m.n} fails (rejected lots, new duty, or freight shock), shift to <b>${MK[alt.k].n}</b> (score ${alt.s.toFixed(2)}, tariff ${alt.tar.toFixed(1)}%).</p><p>Worst-case profit in ${m.n} is <b class="${worst<0?"neg":""}">${lakh(worst)}</b>. ${worst<0?"Keep volume flexible and sign freight-sharing terms with the buyer.":"The plan survives the worst case."}</p>`;
+ const alt=rk[1];$("planB").innerHTML=`<h3>Alternative plan</h3><p>If ${m.n} fails (rejected lots, new duty, or freight shock), shift to <b>${MK[alt.k].n}</b> (score ${alt.s.toFixed(2)}, tariff ${alt.tar.toFixed(1)}%).</p><p>Worst-case profit in ${m.n} is <b class="${worst<0?"neg":""}">${money(worst)}</b>. ${worst<0?"Keep volume flexible and sign freight-sharing terms with the buyer.":"The plan survives the worst case."}</p>`;
  // label
  $("lMkt").textContent=m.n;$("lEdge").textContent=`${lead.sc[3]>=0?m.brca.toFixed(1):""} · ${(S.usd/m.p).toFixed(2)}×`;
  $("lVol").textContent=`${S.tpw} t × ${S.wks} wk = ${nf(E.plan)} t`;
- $("lRev").textContent=cr(E.rev);$("lProf").textContent=lakh(E.profit);$("lProf").classList.toggle("bad",E.profit<0);
+ $("lRev").textContent=money(E.rev);$("lProf").textContent=money(E.profit);$("lProf").classList.toggle("bad",E.profit<0);
  $("lBe").textContent=isFinite(E.be)?E.be.toFixed(1)+" t":"never";
- $("lWorst").textContent=lakh(worst);$("lWorst").classList.toggle("bad",worst<0);$("lReady").textContent=ready+"%";
+ $("lWorst").textContent=money(worst);$("lWorst").classList.toggle("bad",worst<0);$("lReady").textContent=ready+"%";
  save();
 }
 const show=()=>{let t=(location.hash||"#product").slice(1);if(!$("p-"+t))t="product";document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+t));document.querySelectorAll(".tabs a").forEach(a=>a.dataset.t===t?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))};
